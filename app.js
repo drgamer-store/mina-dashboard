@@ -287,6 +287,206 @@
     x.fillText(`لقطة بيانات Instinct · ${new Date(D.g).toLocaleString('ar-EG')}`, W - 80, H - 60);
   }
 
+  /* ---------- office view (floor plan) ---------- */
+  let officeSel = null;
+  const OST = {
+    late: ['#FF6B6B', 'متأخر'],
+    wait: ['#F5C24B', 'مستني ردك'],
+    live: ['#57D68D', 'شغال'],
+    idle: ['#71859a', 'واقف'],
+  };
+  const deskRows = () => {
+    const o = open(), c7 = closed7();
+    return D.projects.map((p) => {
+      const items = o.filter((t) => t.p === p.k);
+      const late = items.filter(pastWake).length;
+      const wait = items.filter((t) => t.o === 'user').length;
+      const fresh = items.some((t) => staleH(t) <= 24);
+      const touches = D.todos.filter((t) => t.p === p.k).map((t) => Date.parse(t.l || t.c));
+      const lastTouch = touches.length ? Math.max(...touches) : 0;
+      const st = late ? 'late' : wait ? 'wait' : fresh ? 'live' : 'idle';
+      return { k: p.k, n: p.n, e: p.e || '', items, late, wait, st, lastTouch, closed: c7.filter((t) => t.p === p.k).length };
+    });
+  };
+  const pickDesks = () => {
+    const all = deskRows(), rk = { late: 0, wait: 1, live: 2, idle: 3 };
+    const work = all.filter((a) => a.items.length).sort((a, b) => (rk[a.st] - rk[b.st]) || (b.items.length - a.items.length));
+    const rest = all.filter((a) => !a.items.length && (a.closed || a.lastTouch)).sort((a, b) => b.lastTouch - a.lastTouch);
+    return work.concat(rest).slice(0, 6);
+  };
+
+  /* isometric helpers */
+  const C30 = 0.8660254, S30 = 0.5, OU = 104;
+  const ip = (gx, gy) => ({ x: (gx - gy) * OU, y: (gx + gy) * OU * 0.5 });
+  const off = (p, dx, dy) => ({ x: p.x + dx, y: p.y + dy });
+  const pts = (a) => a.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const pg = (a, fill, o = '') => `<polygon points="${pts(a)}" fill="${fill}" ${o}/>`;
+  const cube = (p, w, d, h, top, l, r, st = '') => {
+    const bx = w * C30, by = w * S30, cx = -d * C30, cy = d * S30;
+    const A = p, B = off(p, bx, by), C = off(B, cx, cy), Dp = off(p, cx, cy);
+    const u = (q) => ({ x: q.x, y: q.y - h });
+    return pg([u(A), u(B), u(C), u(Dp)], top, st) + pg([u(Dp), u(C), C, Dp], l, st) + pg([u(B), u(C), C, B], r, st);
+  };
+  const topPt = (p, h, a, b) => ({ x: p.x + (a - b) * C30, y: p.y + (a + b) * S30 - h });
+
+  const DW = 100, DD = 62, DH = 30;
+  const deskArt = (p, st, key, sel) => {
+    const col = OST[st][0], c = { x: p.x + (DW - DD) * C30 / 2, y: p.y + (DW + DD) * S30 / 2 + 10 };
+    let s = '';
+    s += `<ellipse cx="${(c.x + 6).toFixed(1)}" cy="${(c.y + 8).toFixed(1)}" rx="80" ry="40" fill="#0a1020" opacity="0.22"/>`;
+    s += `<ellipse cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" rx="84" ry="43" fill="${col}" opacity="${sel ? 0.24 : 0.13}"/>`;
+    s += `<ellipse cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" rx="56" ry="28" fill="none" stroke="${col}" stroke-width="1.6" opacity="0.55"/>`;
+    /* chair (front of the desk) */
+    const ch = off(p, 66, 30);
+    s += `<ellipse cx="${(ch.x + 10).toFixed(1)}" cy="${(ch.y + 6).toFixed(1)}" rx="21" ry="11" fill="#3c4d63"/>`;
+    s += pg([off(ch, 2, 2), off(ch, 24, 13), off(ch, 24, -8), off(ch, 2, -19)], '#4b5f78');
+    /* desk */
+    s += cube(p, DW, DD, DH, '#f2f5fa', '#c9d2de', '#adb8c8', 'stroke="#9aa7b8" stroke-width="0.8" stroke-opacity="0.55"');
+    /* monitor */
+    const mb = topPt(p, DH, 28, 12);
+    s += cube(mb, 56, 13, 34, '#3a4959', '#26313e', '#1b242f');
+    const a0 = off(mb, 5 * C30, 5 * S30), a1 = off(mb, 51 * C30, 51 * S30);
+    s += pg([{ x: a0.x, y: a0.y - 30 }, { x: a1.x, y: a1.y - 30 }, { x: a1.x, y: a1.y - 8 }, { x: a0.x, y: a0.y - 8 }], '#bfe9e5', 'opacity="0.55"');
+    s += pg([{ x: a0.x, y: a0.y - 30 }, { x: a1.x, y: a1.y - 30 }, { x: a1.x, y: a1.y - 22 }, { x: a0.x, y: a0.y - 22 }], col, 'opacity="0.9"');
+    /* keyboard + papers */
+    const kb = topPt(p, DH, 18, 42);
+    s += pg([kb, off(kb, 38 * C30, 38 * S30), off(kb, 38 * C30 - 13 * C30, 38 * S30 + 13 * S30), off(kb, -13 * C30, 13 * S30)], '#93a3b5', 'opacity="0.55"');
+    const pp = topPt(p, DH, 72, 18);
+    s += pg([pp, off(pp, 24 * C30, 24 * S30), off(pp, 24 * C30 - 17 * C30, 24 * S30 + 17 * S30), off(pp, -17 * C30, 17 * S30)], '#f5c24b', 'opacity="0.7"');
+    /* hit area */
+    s += pg([off(p, -8, -DH - 8), off(p, DW * C30 + 6, DW * S30 - DH - 4), off(p, (DW - DD) * C30 + 8, (DW + DD) * S30 + 28), off(p, -DD * C30 - 8, DD * S30 + 20)],
+      'transparent', `class="o-hit" data-office="${esc(key)}"`);
+    return s;
+  };
+
+  const plant = (p) => {
+    let s = cube(p, 26, 26, 18, '#2c3d33', '#243129', '#1d2721');
+    s += `<ellipse cx="${(p.x + 13).toFixed(1)}" cy="${(p.y - 36).toFixed(1)}" rx="19" ry="21" fill="#3f8a5f"/>`;
+    s += `<ellipse cx="${(p.x + 2).toFixed(1)}" cy="${(p.y - 26).toFixed(1)}" rx="13" ry="15" fill="#4fa371"/>`;
+    s += `<ellipse cx="${(p.x + 24).toFixed(1)}" cy="${(p.y - 24).toFixed(1)}" rx="12" ry="14" fill="#357a52"/>`;
+    return s;
+  };
+
+  const deskBox = (p) => ({
+    x1: p.x - DD * C30 - 10, x2: p.x + DW * C30 + 10,
+    y1: p.y - DH - 52, y2: p.y + (DW + DD) * S30 + 40,
+  });
+
+  const buildOffice = (geom, agentP, sel) => {
+    const F = [ip(-0.9, -2.5), ip(4.6, -2.5), ip(4.6, 2.7), ip(-0.9, 2.7)];
+    const WH = 190;
+    let g = '';
+    /* walls */
+    g += pg([F[0], F[3], off(F[3], 0, -WH), off(F[0], 0, -WH)], 'url(#wL)');
+    g += pg([F[0], F[1], off(F[1], 0, -WH), off(F[0], 0, -WH)], 'url(#wR)');
+    g += pg([F[0], F[3], off(F[3], 0, 5), off(F[0], 0, 5)], '#22304a', 'opacity="0.85"');
+    g += pg([F[0], F[1], off(F[1], 0, 5), off(F[0], 0, 5)], '#22304a', 'opacity="0.85"');
+    /* MINA sign on the right wall */
+    const sg = { x: F[0].x + (F[1].x - F[0].x) * 0.3, y: F[0].y + (F[1].y - F[0].y) * 0.3 };
+    g += `<g transform="matrix(0.866,0.5,0,1,${sg.x.toFixed(0)},${(sg.y - 26).toFixed(0)})">`
+      + `<rect x="0" y="-58" width="158" height="54" rx="10" fill="#0b1522" stroke="#2b6c78" stroke-width="2"/>`
+      + `<text x="79" y="-20" text-anchor="middle" font-family="system-ui,sans-serif" font-size="26" font-weight="800" fill="#4FD1C5" letter-spacing="5">MINA</text></g>`;
+    /* sticky board on the left wall */
+    const bg = { x: F[0].x + (F[3].x - F[0].x) * 0.42, y: F[0].y + (F[3].y - F[0].y) * 0.42 };
+    g += `<g transform="matrix(-0.866,0.5,0,1,${bg.x.toFixed(0)},${(bg.y - 92).toFixed(0)})">`
+      + `<rect x="0" y="0" width="126" height="90" rx="6" fill="#e9eef6" opacity="0.94"/>`;
+    ['#F5C24B', '#FF6B6B', '#57D68D', '#4FD1C5', '#F5C24B', '#8FA0B2'].forEach((c, i) => {
+      g += `<rect x="${8 + (i % 3) * 38}" y="${8 + Math.floor(i / 3) * 40}" width="31" height="31" fill="${c}" opacity="0.95"/>`;
+    });
+    g += `</g>`;
+    /* floor */
+    g += pg(F, 'url(#fl)');
+    for (let t = -1.5; t <= 4.8; t += 0.5) {
+      const a = ip(t, -2.5), b = ip(t, 2.7), c = ip(-0.9, t), d = ip(4.6, t);
+      g += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="#dbe4ff" stroke-width="0.8" opacity="0.16"/>`;
+      g += `<line x1="${c.x.toFixed(1)}" y1="${c.y.toFixed(1)}" x2="${d.x.toFixed(1)}" y2="${d.y.toFixed(1)}" stroke="#dbe4ff" stroke-width="0.8" opacity="0.16"/>`;
+    }
+    /* agent: raised pad + glass screen behind the desk */
+    const gp = agentP;
+    g += pg([off(gp, -DD * C30 - 12, DD * S30 + 6), off(gp, DW * C30 + 12, DW * S30 + 6), off(gp, (DW - DD) * C30 + 12, (DW + DD) * S30 + 6), off(gp, 0, 0)], '#43589c', 'opacity="0.7"');
+    const GA = off(gp, -DD * C30 - 10, DD * S30), GB = off(gp, DW * C30 + 10, DW * S30);
+    g += pg([GA, GB, off(GB, 0, -104), off(GA, 0, -104)], '#8fd9f5', 'opacity="0.09"');
+    g += `<line x1="${GA.x.toFixed(1)}" y1="${(GA.y - 104).toFixed(1)}" x2="${GB.x.toFixed(1)}" y2="${(GB.y - 104).toFixed(1)}" stroke="#9fdcf7" stroke-width="2" opacity="0.65"/>`;
+    g += `<line x1="${GA.x.toFixed(1)}" y1="${GA.y.toFixed(1)}" x2="${GB.x.toFixed(1)}" y2="${GB.y.toFixed(1)}" stroke="#9fdcf7" stroke-width="1.4" opacity="0.4"/>`;
+    [0.34, 0.67].forEach((f) => {
+      const a = { x: GA.x + (GB.x - GA.x) * f, y: GA.y + (GB.y - GA.y) * f };
+      g += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${a.x.toFixed(1)}" y2="${(a.y - 104).toFixed(1)}" stroke="#9fdcf7" stroke-width="1.1" opacity="0.32"/>`;
+    });
+    g += deskArt(gp, 'live', '__agent', false);
+    /* plants */
+    g += plant(ip(-0.45, 2.1));
+    g += plant(ip(4.15, -0.6));
+    g += plant(ip(0.15, -1.95));
+    /* desks */
+    geom.forEach((d) => { g += deskArt(d.p, d.st, d.k, sel === d.k); });
+
+    /* frame on the desks, not the whole floor: the room runs past the edges */
+    let x1 = 1e9, x2 = -1e9, y1 = 1e9, y2 = -1e9;
+    const all = geom.map((d) => deskBox(d.p)).concat([deskBox(gp)]);
+    all.forEach((b) => { x1 = Math.min(x1, b.x1); x2 = Math.max(x2, b.x2); y1 = Math.min(y1, b.y1); y2 = Math.max(y2, b.y2); });
+    const vb = { x: x1 - 26, y: y1 - 74, w: x2 - x1 + 52, h: y2 - y1 + 104 };
+    const svg = `<svg viewBox="${vb.x.toFixed(0)} ${vb.y.toFixed(0)} ${vb.w.toFixed(0)} ${vb.h.toFixed(0)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="مكتب مينا">
+<defs>
+<linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b80d6"/><stop offset="1" stop-color="#43549c"/></linearGradient>
+<linearGradient id="wL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a28"/><stop offset="1" stop-color="#0b131e"/></linearGradient>
+<linearGradient id="wR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16243b"/><stop offset="1" stop-color="#0d1624"/></linearGradient>
+</defs>${g}</svg>`;
+    return { svg, vb };
+  };
+
+  V.office = () => {
+    const desks = pickDesks();
+    const o = open();
+    const total = o.length, wait = o.filter((t) => t.o === 'user').length, late = o.filter(pastWake).length;
+    const geom = desks.map((d, i) => {
+      const row = i < 3 ? 0 : 1, col = i % 3;
+      const gp = row === 0 ? ip(col * 1.58, -0.35) : ip(col * 1.58 + 0.72, 1.72);
+      return Object.assign({}, d, { p: gp });
+    });
+    const agentP = ip(1.58, -1.78);
+    if (!officeSel || !desks.some((d) => d.k === officeSel)) officeSel = (desks[0] || {}).k || null;
+    const cur = geom.find((d) => d.k === officeSel) || geom[0];
+    const built = buildOffice(geom, agentP, officeSel);
+    const vb = built.vb;
+    const lbl = (p, html, cls) => {
+      const a = topPt(p, DH, DW / 2, DD / 2);
+      const left = ((a.x - vb.x) / vb.w) * 100, top = ((a.y - 44 - vb.y) / vb.h) * 100;
+      return `<div class="o-lbl ${cls}" style="left:${left.toFixed(2)}%;top:${top.toFixed(2)}%">${html}</div>`;
+    };
+    const labels = geom.map((d) => lbl(d.p,
+      `<b><i></i>${esc(d.n)}</b>`, `d-${d.st}${d.k === officeSel ? ' on' : ''}`)).join('');
+    const agentLbl = lbl(agentP, `<b><i></i>الوكيل</b>`, 'd-live');
+    const chips = geom.map((d) => `<button class="o-chip${d.k === officeSel ? ' on' : ''}" data-office="${esc(d.k)}"><i class="d-${d.st}"></i>${esc(d.n)} <small>${nf.format(d.items.length)}</small></button>`).join('');
+    const detail = cur ? (() => {
+      const items = cur.items.slice().sort((a, b) => (pastWake(b) - pastWake(a)) || (Date.parse(a.l || a.c) - Date.parse(b.l || b.c)));
+      return `<div class="o-detail" id="office-detail">
+        <h3><span>${esc(cur.n)}</span><em>${OST[cur.st][1]} · آخر حركة ${cur.lastTouch ? esc(rel(new Date(cur.lastTouch).toISOString())) : '—'}</em></h3>
+        <div class="kpi"><span><b>${nf.format(cur.items.length)}</b> مفتوحة</span><span><b>${nf.format(cur.wait)}</b> مستنية ردك</span><span><b>${nf.format(cur.late)}</b> متأخرة</span><span><b>${nf.format(cur.closed)}</b> اتقفلت ٧ أيام</span></div>
+        ${items.length ? items.map((t) => rowHTML(t, { snippet: true })).join('') : '<div class="empty">مفيش شغل مفتوح في القسم ده</div>'}
+      </div>`;
+    })() : '';
+    return `<div class="o-stats">
+      <div><b>${nf.format(desks.length + 1)}</b>أقسام شغالة</div>
+      <div><b>${nf.format(total)}</b>مهمة مفتوحة</div>
+      <div><b>${nf.format(wait)}</b>مستنية ردك</div>
+      <div><b>${nf.format(late)}</b>متأخرة</div>
+    </div>
+    <div class="o-wrap">${built.svg}${labels}${agentLbl}</div>
+    <div class="o-chips">${chips}</div>
+    ${detail}
+    <div class="note">المكتب ده نفس بيانات الشاشة: كل قسم على مكتبه، والنور الأخضر معناه شغل بيتحرك دلوقتي.</div>`;
+  };
+
+  document.addEventListener('click', (e) => {
+    const d = e.target.closest('[data-office]');
+    if (!d) return;
+    officeSel = d.dataset.office;
+    const v = document.querySelector('#v-office');
+    if (v) { v.dataset.built = ''; go('office'); }
+    const det = document.querySelector('#office-detail');
+    if (det) det.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
   /* ---------- nav ---------- */
   function go(name) {
     document.querySelectorAll('.sect').forEach((s) => s.classList.remove('on'));

@@ -1,6 +1,6 @@
 /* MINA dashboard service worker — network-first for everything, cache is the fallback.
    Bump CACHE on every release so installed copies pick the new shell up. */
-const CACHE = 'mina-v2';
+const CACHE = 'mina-v3';
 const SHELL = [
   './',
   './index.html',
