@@ -357,6 +357,7 @@
     try {
       const r = await fetch('data.bin', { cache: 'no-store' });
       if (!r.ok) throw new Error('http ' + r.status);
+      if (r.headers.get('x-mina-cache') || navigator.onLine === false) stale = true;
       buf = await r.arrayBuffer();
     } catch (e) {
       const c = await caches.match('data.bin');
