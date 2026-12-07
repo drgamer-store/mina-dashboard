@@ -72,10 +72,10 @@
     return `
       <h2 class="t">إنت فين النهاردة</h2>
       <div class="stats">
-        <div class="stat"><b>${nf.format(o.length)}</b><span>مهمة مفتوحة</span></div>
         <div class="stat warn"><b>${nf.format(wait.length)}</b><span>مستنية ردك إنت</span></div>
-        <div class="stat bad"><b>${nf.format(late.length)}</b><span>عدّت ميعادها</span></div>
+        <div class="stat"><b>${nf.format(o.length - wait.length)}</b><span>شغال عليها دلوقتي</span></div>
         <div class="stat good"><b>${nf.format(w7.length)}</b><span>اتقفلت آخر ٧ أيام</span></div>
+        <div class="stat bad"><b>${nf.format(late.length)}</b><span>عدّت ميعادها</span></div>
         <div class="stat"><b>${nf.format(projs.size)}</b><span>مشروع فيه شغل مفتوح</span></div>
         <div class="stat"><b>${nf.format(D.agents.length)}</b><span>وكيل شغال معاك</span></div>
       </div>
