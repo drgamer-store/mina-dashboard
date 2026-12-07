@@ -84,7 +84,7 @@
       <h2 class="t">أقرب حاجات جاية</h2>
       <div class="card">${next.length ? next.map((w) => `<div class="row"><div class="body"><p class="ti">${esc(w.title)}</p>
         <div class="me"><span class="chip ${w.who === 'agent' ? 'g' : ''}">${w.who === 'agent' ? 'وكيل' : 'متابعة'}</span><span>${esc(rel(w.at))} · ${esc(dm(w.at))} ${esc(hm(w.at))}</span></div></div></div>`).join('') : '<div class="empty">مفيش متابعات مجدولة</div>'}</div>
-      <p class="note">لقطة البيانات: ${esc(new Date(D.g).toLocaleString('ar-EG'))}</p>`;
+      <p class="note">لقطة البيانات: ${esc(new Date(D.g).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' }))}</p>`;
   };
 
   V.tasks = () => {
@@ -194,7 +194,7 @@
       <button data-go="log"><b>سجل النشاط</b><small>آخر الحركات</small></button>
       <button data-go="week"><b>الأسبوع</b><small>آخر ٧ أيام + كارت</small></button>
     </div>
-    <p class="note">البيانات محسوبة كلها من سجل Instinct بتاعك، مفيش رقم مكتوب بالإيد. لقطة ${esc(new Date(D.g).toLocaleString('ar-EG'))}</p>`;
+    <p class="note">البيانات محسوبة كلها من سجل Instinct بتاعك، مفيش رقم مكتوب بالإيد. لقطة ${esc(new Date(D.g).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' }))}</p>`;
 
   /* week + share card */
   const weekData = () => {
@@ -284,7 +284,7 @@
     x.fillText(w.moved ? `أكتر مشروع اتحرك: ${projName(w.moved[0])} (${nf.format(w.moved[1].ids.size)} مهمة)` : '', W - 80, y);
     x.fillText('الأرقام المفتوحة شاملة شغل قديم قبل الأسبوع ده', W - 80, y + 40);
     x.fillStyle = '#5d6d7d'; x.font = '400 22px system-ui,sans-serif';
-    x.fillText(`لقطة بيانات Instinct · ${new Date(D.g).toLocaleString('ar-EG')}`, W - 80, H - 60);
+    x.fillText(`لقطة بيانات Instinct · ${new Date(D.g).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' })}`, W - 80, H - 60);
   }
 
   /* ---------- office view (floor plan) ---------- */
@@ -585,8 +585,8 @@
       await unlock($('#pw').value);
       $('#lock').style.display = 'none';
       $('#app').classList.add('on');
-      $('#snap').textContent = 'لقطة ' + new Date(D.g).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-      if (stale) { const b = $('#offline'); b.classList.add('on'); b.textContent = `مفيش نت — دي بيانات محفوظة من ${new Date(D.g).toLocaleString('ar-EG')}، مش لايف.`; }
+      $('#snap').textContent = 'قراءة ' + new Date(D.g).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' القاهرة';
+      if (stale) { const b = $('#offline'); b.classList.add('on'); b.textContent = `مفيش نت — دي بيانات محفوظة من ${new Date(D.g).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' })}، مش لايف.`; }
       go('overview');
     } catch (ex) {
       err.textContent = ex && ex.message === 'no-data' ? 'مفيش بيانات محفوظة على الجهاز. افتح النت أول مرة.' : 'كلمة السر غلط.';
